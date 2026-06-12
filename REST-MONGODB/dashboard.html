@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Produits Temps-Réel</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+      :root {
+        --bg-color: #0b0c10;
+        --card-bg: #1f2833;
+        --accent-color: #66fcf1;
+        --accent-hover: #45f3ff;
+        --text-primary: #ffffff;
+        --text-secondary: #c5c6c7;
+        --danger-color: #ff4d4d;
+        --danger-hover: #ff1a1a;
+        --border-color: rgba(255, 255, 255, 0.08);
+      }
+
+      body {
+        margin: 0;
+        font-family: 'Outfit', sans-serif;
+        background-color: var(--bg-color);
+        color: var(--text-primary);
+        box-sizing: border-box;
+      }
+
+      header {
+        background-color: rgba(31, 40, 51, 0.85);
+        backdrop-filter: blur(12px);
+        border-bottom: 1px solid var(--border-color);
+        padding: 1.25rem 2.5rem;
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        z-index: 100;
+      }
+
+      header h1 {
+        margin: 0;
+        font-size: 1.5rem;
+        font-weight: 700;
+        background: linear-gradient(135deg, var(--accent-color), #4f46e5);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+      }
+
+      .pulse-indicator {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        font-size: 0.85rem;
+        font-weight: 500;
+        color: var(--accent-color);
+      }
+
+      .pulse-dot {
+        width: 10px;
+        height: 10px;
+        background-color: var(--accent-color);
+        border-radius: 50%;
+        animation: pulse 1.8s infinite;
+      }
+
+      @keyframes pulse {
+        0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(102, 252, 241, 0.7); }
+        70% { transform: scale(1); box-shadow: 0 0 0 8px rgba(102, 252, 241, 0); }
+        100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(102, 252, 241, 0); }
+      }
+
+      main {
+        max-width: 1200px;
+        margin: 7rem auto 4rem auto;
+        padding: 0 2rem;
+        display: grid;
+        grid-template-columns: 1fr 350px;
+        gap: 2.5rem;
+      }
+
+      @media(max-width: 900px) {
+        main {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      .products-section h2, .form-section h2 {
+        margin-top: 0;
+        font-size: 1.35rem;
+        font-weight: 600;
+        border-bottom: 2px solid var(--accent-color);
+        display: inline-block;
+        padding-bottom: 0.25rem;
+        margin-bottom: 1.5rem;
+      }
+
+      .products-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+        gap: 1.5rem;
+      }
+
+      .product-card {
+        background-color: var(--card-bg);
+        border-radius: 16px;
+        padding: 1.5rem;
+        border: 1px solid var(--border-color);
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        transition: transform 0.25s ease, border-color 0.25s ease;
+        animation: cardAppear 0.3s ease-out forwards;
+      }
+
+      .product-card:hover {
+        transform: translateY(-4px);
+        border-color: var(--accent-color);
+      }
+
+      @keyframes cardAppear {
+        from { opacity: 0; transform: translateY(12px); }
+        to { opacity: 1; transform: translateY(0); }
+      }
+
+      .product-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 0.5rem;
+        margin-bottom: 0.75rem;
+      }
+
+      .product-name {
+        margin: 0;
+        font-size: 1.2rem;
+        font-weight: 600;
+        color: var(--text-primary);
+      }
+
+      .product-price {
+        font-size: 1.15rem;
+        font-weight: 700;
+        color: var(--accent-color);
+      }
+
+      .product-about {
+        font-size: 0.9rem;
+        color: var(--text-secondary);
+        margin: 0 0 1.25rem 0;
+        line-height: 1.4;
+        flex-grow: 1;
+      }
+
+      .product-categories {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+        margin-bottom: 1.25rem;
+      }
+
+      .category-badge {
+        font-size: 0.75rem;
+        font-weight: 600;
+        background-color: rgba(102, 252, 241, 0.08);
+        color: var(--accent-color);
+        padding: 0.25rem 0.65rem;
+        border-radius: 20px;
+        border: 1px solid rgba(102, 252, 241, 0.2);
+      }
+
+      .btn-delete {
+        width: 100%;
+        background-color: transparent;
+        border: 1px solid var(--danger-color);
+        color: var(--danger-color);
+        padding: 0.65rem;
+        font-family: inherit;
+        font-weight: 500;
+        border-radius: 8px;
+        cursor: pointer;
+        transition: background-color 0.2s, color 0.2s;
+      }
+
+      .btn-delete:hover {
+        background-color: var(--danger-color);
+        color: #fff;
+      }
+
+      .form-card {
+        background-color: var(--card-bg);
+        border-radius: 16px;
+        padding: 1.75rem;
+        border: 1px solid var(--border-color);
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
+        position: sticky;
+        top: 7rem;
+      }
+
+      .form-group {
+        margin-bottom: 1.25rem;
+      }
+
+      .form-group label {
+        display: block;
+        margin-bottom: 0.5rem;
+        font-size: 0.9rem;
+        font-weight: 500;
+        color: var(--text-secondary);
+      }
+
+      .form-group input, .form-group textarea, .form-group select {
+        width: 100%;
+        padding: 0.75rem;
+        border-radius: 8px;
+        border: 1px solid var(--border-color);
+        background-color: var(--bg-color);
+        color: var(--text-primary);
+        font-family: inherit;
+        font-size: 0.95rem;
+        box-sizing: border-box;
+        outline: none;
+        transition: border-color 0.2s;
+      }
+
+      .form-group input:focus, .form-group textarea:focus, .form-group select:focus {
+        border-color: var(--accent-color);
+      }
+
+      .form-group select[multiple] {
+        height: 100px;
+      }
+
+      .btn-submit {
+        width: 100%;
+        background-color: var(--accent-color);
+        color: var(--bg-color);
+        border: none;
+        padding: 0.85rem;
+        border-radius: 8px;
+        font-family: inherit;
+        font-weight: 600;
+        font-size: 1rem;
+        cursor: pointer;
+        transition: background-color 0.2s, transform 0.1s;
+      }
+
+      .btn-submit:hover {
+        background-color: var(--accent-hover);
+      }
+
+      .btn-submit:active {
+        transform: scale(0.98);
+      }
+
+      .error-box {
+        background-color: rgba(255, 77, 77, 0.08);
+        border: 1px solid rgba(255, 77, 77, 0.2);
+        color: var(--danger-color);
+        padding: 0.75rem;
+        border-radius: 8px;
+        font-size: 0.85rem;
+        margin-bottom: 1rem;
+        display: none;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>Dashboard Produits Temps-Réel</h1>
+      <div class="pulse-indicator">
+        <div class="pulse-dot"></div>
+        <span>Temps réel connecté</span>
+      </div>
+    </header>
+
+    <main>
+      <!-- Products List Section -->
+      <section class="products-section">
+        <h2>Nos Produits</h2>
+        <div class="products-grid" id="productsGrid">
+          <!-- Populated dynamically -->
+        </div>
+      </section>
+
+      <!-- Sidebar Creation Form -->
+      <section class="form-section">
+        <div class="form-card">
+          <h2>Créer un Produit</h2>
+          <div class="error-box" id="errorBox"></div>
+          <form id="createProductForm">
+            <div class="form-group">
+              <label for="name">Nom du produit *</label>
+              <input type="text" id="name" required placeholder="ex: Casque Bluetooth">
+            </div>
+            <div class="form-group">
+              <label for="price">Prix (€) *</label>
+              <input type="number" id="price" step="0.01" min="0.01" required placeholder="ex: 129.99">
+            </div>
+            <div class="form-group">
+              <label for="about">Description</label>
+              <textarea id="about" rows="3" placeholder="Description courte..."></textarea>
+            </div>
+            <div class="form-group">
+              <label for="categories">Catégories * (Maintenir Cmd/Ctrl pour multi-sélection)</label>
+              <select id="categories" multiple required>
+                <!-- Populated dynamically -->
+              </select>
+            </div>
+            <button type="submit" class="btn-submit">Créer le Produit</button>
+          </form>
+        </div>
+      </section>
+    </main>
+
+    <script src="/socket.io/socket.io.js"></script>
+    <script>
+      const socket = io();
+      const productsGrid = document.getElementById('productsGrid');
+      const categorySelect = document.getElementById('categories');
+      const createProductForm = document.getElementById('createProductForm');
+      const errorBox = document.getElementById('errorBox');
+
+      // State store
+      let products = [];
+      let categories = [];
+
+      // Fetch initial data
+      async function initialize() {
+        try {
+          const [catRes, prodRes] = await Promise.all([
+            fetch('/categories'),
+            fetch('/products')
+          ]);
+          
+          categories = await catRes.json();
+          products = await prodRes.json();
+
+          renderCategoriesSelect();
+          renderProductsGrid();
+        } catch (err) {
+          console.error("Initialization failed:", err);
+        }
+      }
+
+      function renderCategoriesSelect() {
+        categorySelect.innerHTML = categories.map(cat => 
+          `<option value="${cat.id}">${cat.name}</option>`
+        ).join('');
+      }
+
+      function renderProductsGrid() {
+        productsGrid.innerHTML = products.map(prod => createProductCardHTML(prod)).join('');
+      }
+
+      function createProductCardHTML(prod) {
+        const categoriesHTML = (prod.categories || []).map(cat => 
+          `<span class="category-badge">${cat.name}</span>`
+        ).join('');
+
+        return `
+          <div class="product-card" id="product-${prod.id}">
+            <div>
+              <div class="product-header">
+                <h3 class="product-name">${prod.name}</h3>
+                <span class="product-price">${prod.price.toFixed(2)} €</span>
+              </div>
+              <p class="product-about">${prod.about || 'Aucune description disponible.'}</p>
+              <div class="product-categories">
+                ${categoriesHTML}
+              </div>
+            </div>
+            <button class="btn-delete" onclick="deleteProduct('${prod.id}')">Supprimer</button>
+          </div>
+        `;
+      }
+
+      // Handle product creation
+      createProductForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        errorBox.style.display = 'none';
+
+        const name = document.getElementById('name').value;
+        const price = parseFloat(document.getElementById('price').value);
+        const about = document.getElementById('about').value;
+        const selectedOptions = Array.from(categorySelect.selectedOptions).map(opt => opt.value);
+
+        try {
+          const res = await fetch('/products', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ name, price, about, categoryIds: selectedOptions })
+          });
+
+          const data = await res.json();
+          if (!res.ok) {
+            // Display Zod validation errors
+            if (data.error === 'Validation Error') {
+              errorBox.textContent = data.details.map(d => `${d.path}: ${d.message}`).join(', ');
+            } else if (data.error && data.error.issues) {
+              errorBox.textContent = data.error.issues.map(d => `${d.path.join('.')}: ${d.message}`).join(', ');
+            } else {
+              errorBox.textContent = data.error || "Une erreur est survenue.";
+            }
+            errorBox.style.display = 'block';
+          } else {
+            createProductForm.reset();
+          }
+        } catch (err) {
+          errorBox.textContent = "Erreur de connexion.";
+          errorBox.style.display = 'block';
+        }
+      });
+
+      // Handle product deletion
+      async function deleteProduct(id) {
+        try {
+          const res = await fetch(`/products/${id}`, { method: 'DELETE' });
+          if (!res.ok) {
+            alert("Erreur lors de la suppression.");
+          }
+        } catch (err) {
+          console.error("Delete failed:", err);
+        }
+      }
+
+      // Socket.IO real-time events
+      socket.on('products', (event) => {
+        console.log("Real-time event received:", event);
+        
+        if (event.action === 'create') {
+          // Add to local state if not exists
+          if (!products.some(p => p.id === event.product.id)) {
+            products.push(event.product);
+            
+            // Create element with animation
+            const tempDiv = document.createElement('div');
+            tempDiv.innerHTML = createProductCardHTML(event.product);
+            const cardElement = tempDiv.firstElementChild;
+            productsGrid.appendChild(cardElement);
+          }
+        } else if (event.action === 'update') {
+          const idx = products.findIndex(p => p.id === event.product.id);
+          if (idx !== -1) {
+            products[idx] = event.product;
+            const card = document.getElementById(`product-${event.product.id}`);
+            if (card) {
+              card.outerHTML = createProductCardHTML(event.product);
+            }
+          }
+        } else if (event.action === 'delete') {
+          products = products.filter(p => p.id !== event.id);
+          const card = document.getElementById(`product-${event.id}`);
+          if (card) {
+            card.style.transform = "scale(0.8)";
+            card.style.opacity = "0";
+            card.style.transition = "transform 0.25s, opacity 0.25s";
+            setTimeout(() => card.remove(), 250);
+          }
+        }
+      });
+
+      // Boot
+      initialize();
+    </script>
+  </body>
+</html>
